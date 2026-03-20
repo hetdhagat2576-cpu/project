@@ -81,17 +81,23 @@ const app = express();
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// CORS configuration for local development
+// CORS configuration for development and production
 const corsOptions = {
   origin: function (origin, callback) {
     const allowedOrigins = [
+      // Local development origins
       "http://localhost:3000",
       "http://localhost:3001",
       "http://localhost:5173",
       "http://127.0.0.1:3000",
       "http://127.0.0.1:3001",
-      "http://127.0.0.1:5173"
-    ];
+      "http://127.0.0.1:5173",
+      // Production Vercel frontend
+      "https://lab-booking-system-iota.vercel.app",
+      "https://lab-booking-system.vercel.app",
+      // Add your actual Vercel domain here
+      process.env.FRONTEND_URL
+    ].filter(Boolean); // Remove any undefined values
 
     console.log('CORS request from origin:', origin);
 
@@ -103,6 +109,7 @@ const corsOptions = {
       callback(null, true);
     } else {
       console.log('CORS blocked origin:', origin);
+      console.log('Allowed origins:', allowedOrigins);
       callback(new Error('Not allowed by CORS'));
     }
   },
