@@ -175,6 +175,16 @@ app.get('/public/content/home/how-it-works', require('./controllers/contentContr
 app.get('/public/content/faq', require('./controllers/contentController').getFaq);
 app.get('/public/content/legal', require('./controllers/contentController').getLegal);
 
+// Simple test endpoint (no database required)
+app.get('/test', (req, res) => {
+  res.status(200).json({ 
+    message: 'Test endpoint working!',
+    environment: process.env.NODE_ENV || 'development',
+    timestamp: new Date().toISOString(),
+    vercel: process.env.VERCEL || 'false'
+  });
+});
+
 // Health check endpoint for local monitoring
 app.get('/health', async (req, res) => {
   try {
@@ -259,12 +269,15 @@ app.post('/auth-verify-OTP', require('./controllers/authController').verifyOtp);
 // Fix for /appoinment typo
 app.use('/appoinment', require('./routes/appointmentRoutes'));
 
-// Root route for local development
+// Root route for local development and Vercel production
 app.get('/', (req, res) => {
   res.status(200).json({ 
-    message: 'Lab Booking System Backend API - Local Development',
+    message: process.env.NODE_ENV === 'production' 
+      ? 'Lab Booking System Backend API - Vercel Production'
+      : 'Lab Booking System Backend API - Local Development',
     status: 'Running',
     version: '1.0.0',
+    environment: process.env.NODE_ENV || 'development',
     endpoints: {
       health: '/health',
       api: '/api',
