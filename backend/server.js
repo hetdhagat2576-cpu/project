@@ -13,18 +13,23 @@ const sessionConfig = require('./middleware/sessionMiddleware');
 const { showLoadingIndicator, hideLoadingIndicator } = require('./middleware/loadingMiddleware');
 const { errorHandler, notFound } = require('./middleware/errorMiddleware');
 
-// MongoDB connection function for local development
+// MongoDB connection function for local development and production
 async function connectDB() {
   if (mongoose.connection.readyState === 1) {
     console.log('✅ MongoDB already connected');
     return mongoose.connection;
   }
 
-  const mongoURI = process.env.MONGODB_URI || 'mongodb://localhost:27017/lab_appointment';
+  // Use MongoDB Atlas for production, local for development
+  const mongoURI = process.env.NODE_ENV === 'production' 
+    ? process.env.MONGODB_ATLAS_URI 
+    : process.env.MONGODB_URI || 'mongodb://localhost:27017/lab_appointment';
   
-  if (!mongoURI || mongoURI === 'mongodb://localhost:27017/lab_appointment') {
-    console.log('🔗 Using local MongoDB at mongodb://localhost:27017/lab_appointment');
+  if (!mongoURI) {
+    throw new Error('MongoDB URI not found in environment variables');
   }
+
+  console.log('🔗 Connecting to MongoDB:', process.env.NODE_ENV === 'production' ? 'Atlas (Production)' : 'Local (Development)');
 
   try {
     await mongoose.connect(mongoURI, {
@@ -54,7 +59,6 @@ async function connectDB() {
     return mongoose.connection;
   } catch (error) {
     console.error('❌ Error connecting to MongoDB:', error.message);
-    console.error('Please ensure MongoDB is running on localhost:27017');
     throw error;
   }
 }
