@@ -93,6 +93,7 @@ const corsOptions = {
       "http://127.0.0.1:3001",
       "http://127.0.0.1:5173",
       // Production Vercel frontend
+      "https://lab-booking-system-yfpt.vercel.app",
       "https://lab-booking-system-iota.vercel.app",
       "https://lab-booking-system.vercel.app",
       // Add your actual Vercel domain here
@@ -349,86 +350,103 @@ process.on('unhandledRejection', (reason, promise) => {
   process.exit(1);
 });
 
-// Start server for local development
+// Start server for local development only
 const PORT = process.env.PORT || 5001;
-const server = http.createServer(app);
-const wss = new WebSocket.Server({ server });
 
-// Connect to database before starting server
-connectDB().then(() => {
-  // WebSocket connection handling
-  wss.on('connection', (ws, req) => {
-    console.log('New WebSocket connection established');
-    
-    try {
-      const url = new URL(req.url, `http://${req.headers.host}`);
-      const userId = url.searchParams.get('userId');
-      const token = url.searchParams.get('token');
+// Check if we're in Vercel environment
+const isVercel = process.env.VERCEL || process.env.NODE_ENV === 'production';
+
+if (!isVercel) {
+  // Local development: Start HTTP server and WebSocket
+  const server = http.createServer(app);
+  const wss = new WebSocket.Server({ server });
+
+  // Connect to database before starting server
+  connectDB().then(() => {
+    // WebSocket connection handling
+    wss.on('connection', (ws, req) => {
+      console.log('New WebSocket connection established');
       
-      if (!userId || !token) {
-        ws.close(1008, 'Authentication required');
-        return;
-      }
-      
-      ws.userId = userId;
-      ws.token = token;
-      ws.isAlive = true;
-      
-      ws.on('pong', () => { ws.isAlive = true; });
-      
-      ws.on('message', (message) => {
-        try {
-          const parsedMessage = JSON.parse(message);
-          if (parsedMessage.type === 'authenticate' && parsedMessage.userId) {
-            ws.userId = parsedMessage.userId;
-          }
-          if (parsedMessage.type === 'ping') {
-            ws.send(JSON.stringify({ type: 'pong' }));
-          }
-        } catch (error) {
-          console.error('WebSocket message error:', error);
+      try {
+        const url = new URL(req.url, `http://${req.headers.host}`);
+        const userId = url.searchParams.get('userId');
+        const token = url.searchParams.get('token');
+        
+        if (!userId || !token) {
+          ws.close(1008, 'Authentication required');
+          return;
         }
-      });
+        
+        ws.userId = userId;
+        ws.token = token;
+        ws.isAlive = true;
+        
+        ws.on('pong', () => { ws.isAlive = true; });
+        
+        ws.on('message', (message) => {
+          try {
+            const parsedMessage = JSON.parse(message);
+            if (parsedMessage.type === 'authenticate' && parsedMessage.userId) {
+              ws.userId = parsedMessage.userId;
+            }
+            if (parsedMessage.type === 'ping') {
+              ws.send(JSON.stringify({ type: 'pong' }));
+            }
+          } catch (error) {
+            console.error('WebSocket message error:', error);
+          }
+        });
 
-      ws.on('close', () => {
-        console.log(`WebSocket closed for user ${userId}`);
-      });
+        ws.on('close', () => {
+          console.log(`WebSocket closed for user ${userId}`);
+        });
 
-      ws.on('error', (error) => {
-        console.error(`WebSocket error for user ${userId}:`, error);
-      });
-      
-    } catch (error) {
-      console.error('WebSocket connection setup error:', error);
-      ws.close(1011, 'Internal server error');
-    }
-  });
-
-  const heartbeatInterval = setInterval(() => {
-    wss.clients.forEach((ws) => {
-      if (!ws.isAlive) {
-        ws.terminate();
-        return;
-      }
-      ws.isAlive = false;
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.ping();
+        ws.on('error', (error) => {
+          console.error(`WebSocket error for user ${userId}:`, error);
+        });
+        
+      } catch (error) {
+        console.error('WebSocket connection setup error:', error);
+        ws.close(1011, 'Internal server error');
       }
     });
-  }, 30000);
 
-  wss.on('close', () => {
-    clearInterval(heartbeatInterval);
-  });
+    const heartbeatInterval = setInterval(() => {
+      wss.clients.forEach((ws) => {
+        if (!ws.isAlive) {
+          ws.terminate();
+          return;
+        }
+        ws.isAlive = false;
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.ping();
+        }
+      });
+    }, 30000);
 
-  server.listen(PORT, () => {
-    console.log(`🚀 Local server running on port ${PORT}`);
-    console.log(`🌐 API available at: http://localhost:${PORT}`);
-    console.log(`🔌 WebSocket server running on ws://localhost:${PORT}`);
-    console.log(`📊 Health check: http://localhost:${PORT}/health`);
+    wss.on('close', () => {
+      clearInterval(heartbeatInterval);
+    });
+
+    server.listen(PORT, () => {
+      console.log(`🚀 Local server running on port ${PORT}`);
+      console.log(`🌐 API available at: http://localhost:${PORT}`);
+      console.log(`🔌 WebSocket server running on ws://localhost:${PORT}`);
+      console.log(`📊 Health check: http://localhost:${PORT}/health`);
+    });
+  }).catch(error => {
+    console.error('❌ Failed to start server:', error);
+    process.exit(1);
   });
-}).catch(error => {
-  console.error('❌ Failed to start server:', error);
-  process.exit(1);
-});
+} else {
+  // Vercel production: Connect to database and export app
+  connectDB().then(() => {
+    console.log('✅ Database connected for Vercel deployment');
+  }).catch(error => {
+    console.error('❌ Failed to connect to database for Vercel deployment:', error);
+  });
+}
+
+// Export for Vercel serverless functions
+module.exports = app;
 
