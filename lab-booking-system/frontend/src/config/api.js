@@ -1,15 +1,17 @@
 // API configuration for both development and production
 const getApiBaseUrl = () => {
-  // Use environment variable for production, fallback to localhost for development
-  const apiUrl = process.env.REACT_APP_API_URL;
+  // Check if we're in development mode
+  const isDevelopment = process.env.NODE_ENV === 'development' || window.location.hostname === 'localhost';
   
-  if (apiUrl) {
-    console.log('🌐 Using production API URL:', apiUrl);
-    return apiUrl;
+  if (isDevelopment) {
+    // For local development, use localhost backend
+    console.log('🏠 Using local development API URL');
+    return 'http://localhost:5001';
+  } else {
+    // For production, use Render backend
+    console.log('🌐 Using production Render API URL');
+    return 'https://lab-booking-backend.onrender.com';
   }
-  
-  console.log('🏠 Using local development API URL');
-  return 'http://localhost:5001';
 };
 
 const API_BASE_URL = getApiBaseUrl();
@@ -87,10 +89,6 @@ export const validateApiCall = (url, id = null) => {
 
 // Safe fetch wrapper with credentials
 export const safeFetch = async (url, options = {}) => {
-  if (!validateApiCall(url)) {
-    throw new Error('Invalid API call parameters');
-  }
-
   // ✅ IMPORTANT: Add credentials to support cookies/sessions
   const defaultOptions = {
     credentials: 'include', // This is crucial for authentication

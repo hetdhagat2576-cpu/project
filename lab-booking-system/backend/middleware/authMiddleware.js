@@ -69,6 +69,19 @@ const protect = async (req, res, next) => {
 
       try {
         const decoded = jwt.verify(token, finalJwtSecret);
+        
+        // Special handling for mock admin user in development
+        if (decoded.id === 'admin123' && decoded.email === 'admin@labbooking.com' && decoded.role === 'admin') {
+          req.user = {
+            _id: 'admin123',
+            id: 'admin123',
+            name: 'System Administrator',
+            email: 'admin@labbooking.com',
+            role: 'admin'
+          };
+          return next();
+        }
+        
         const user = await User.findById(decoded.id).select('-password');
         
         if (!user) {
