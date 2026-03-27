@@ -35,16 +35,32 @@ export default function AboutIndex() {
   useEffect(() => {
     const fetchAboutData = async () => {
       try {
-        const response = await safeFetch(createApiUrl('/api/about'));
+        // Debug: Log the API URL being used
+        const apiUrl = createApiUrl('/api/about');
+        console.log('🔍 About API URL:', apiUrl);
+        console.log('🔍 Current environment:', process.env.NODE_ENV);
+        console.log('🔍 Window hostname:', window.location.hostname);
+        console.log('🔍 Window port:', window.location.port);
+        
+        const response = await safeFetch(apiUrl);
+        
+        console.log('📡 About API Response:', response);
+        console.log('📡 Response status:', response.status);
+        console.log('📡 Response ok:', response.ok);
         
         if (response.ok) {
           const data = await response.json();
+          console.log('📊 About data received:', data);
           setAboutData(data);
         } else {
-          console.error('Failed to fetch about data from API');
+          console.error('❌ Failed to fetch about data from API');
+          console.error('❌ Response status:', response.status);
+          console.error('❌ Response text:', await response.text());
         }
       } catch (error) {
-        console.error('Error fetching about data:', error);
+        console.error('❌ Error fetching about data:', error);
+        console.error('❌ Error message:', error.message);
+        console.error('❌ Error stack:', error.stack);
       } finally {
         setLoading(false);
       }

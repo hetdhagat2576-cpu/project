@@ -5,7 +5,7 @@ import Header from '../../components/header';
 import Footer from '../../components/footer';
 import IconConfig from '../../components/icon/index.js';
 import Theme from '../../config/theam/index.js';
-import { createApiUrl } from '../../config/api.js';
+import { createApiUrl, safeFetch } from '../../config/api.js';
 import {
   heroTitle,
   heroSubtitle,
@@ -33,7 +33,7 @@ export default function FAQ() {
     const fetchFaqs = async () => {
       try {
         setLoading(true);
-        const resp = await fetch(createApiUrl('/api/faq'));
+        const resp = await safeFetch(createApiUrl('/api/faq'));
         if (!resp.ok) throw new Error('Failed to load FAQs');
         const result = await resp.json();
         const items = result.data || [];

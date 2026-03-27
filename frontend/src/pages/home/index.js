@@ -23,7 +23,7 @@ import {
   floating,
   pulse
 } from '../../config/animations';
-import { createApiUrl } from "../../config/api";
+import { createApiUrl, safeFetch } from "../../config/api";
 
 const style = document.createElement('style');
 style.textContent = `
@@ -156,9 +156,9 @@ export default function HomeIndex() {
       let reviewedFeedbacks = [];
       try {
         const [whyBookResponse, howItWorksResponse, feedbacksResponse] = await Promise.all([
-          fetch(createApiUrl('/api/content/home/why-book')),
-          fetch(createApiUrl('/api/content/home/how-it-works')),
-          fetch(createApiUrl('/api/feedback/reviewed'))
+          safeFetch(createApiUrl('/api/content/home/why-book')),
+          safeFetch(createApiUrl('/api/content/home/how-it-works')),
+          safeFetch(createApiUrl('/api/feedback/reviewed'))
         ]);
         
         const whyBookResult = await whyBookResponse.json();

@@ -17,11 +17,11 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     // Check for stored user data on mount
     const storedUser = localStorage.getItem('lab_user');
-    if (storedUser) {
+    if (storedUser && storedUser !== 'undefined' && storedUser !== 'null') {
       try {
         const userData = JSON.parse(storedUser);
-        // Only set user if email is verified or if it's a registration flow
-        if (userData.emailVerified || userData.isEmailVerified) {
+        // Only set user if email is verified or if it's a registration flow or admin user
+        if (userData && (userData.emailVerified || userData.isEmailVerified || userData.role === 'admin')) {
           setUser(userData);
           // Ensure token is also stored separately
           if (userData.token) {
@@ -34,9 +34,14 @@ export const AuthProvider = ({ children }) => {
         }
       } catch (error) {
         console.error('Error parsing user data:', error);
+        // Clear corrupted data
         localStorage.removeItem('lab_user');
         localStorage.removeItem('token');
       }
+    } else {
+      // Clear any invalid data
+      localStorage.removeItem('lab_user');
+      localStorage.removeItem('token');
     }
     setLoading(false);
   }, []);
@@ -44,6 +49,13 @@ export const AuthProvider = ({ children }) => {
   const login = useCallback((userData) => {
     console.log('AuthContext - Login called with userData:', userData);
     console.log('Token present in userData:', !!userData?.token);
+    
+    // Validate userData before storing
+    if (!userData || typeof userData !== 'object') {
+      console.error('Invalid userData provided to login:', userData);
+      return;
+    }
+    
     localStorage.setItem('lab_user', JSON.stringify(userData));
     
     // Also store token separately for easy access in payment and other components
@@ -61,6 +73,12 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const updateUser = useCallback((userData) => {
+    // Validate userData before storing
+    if (!userData || typeof userData !== 'object') {
+      console.error('Invalid userData provided to updateUser:', userData);
+      return;
+    }
+    
     localStorage.setItem('lab_user', JSON.stringify(userData));
     
     // Also update token if present
@@ -78,7 +96,7 @@ export const AuthProvider = ({ children }) => {
     logout,
     updateUser,
     loading,
-    isAuthenticated: !!user && (user.emailVerified || user.isEmailVerified),
+    isAuthenticated: !!user && ((user.emailVerified || user.isEmailVerified) || user?.role === 'admin'),
     isAdmin: user?.role === 'admin',
     isLabTechnician: user?.role === 'labtechnician',
     isUser: !user?.role || user?.role === 'user',

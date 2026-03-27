@@ -7,7 +7,7 @@ import AuthLayout from "../../components/AuthLayout";
 import CButton from "../../components/cButton";
 import CInput from "../../components/cInput";
 import Theme from "../../config/theam/index.js";
-import { createApiUrl } from "../../config/api.js";
+import { createApiUrl, safeFetch } from "../../config/api.js";
 import { roleOptions } from "../../config/staticData";
 import Swal from 'sweetalert2';
 
@@ -60,9 +60,8 @@ export default function AdminLogin() {
         apiUrl: createApiUrl("/api/auth/login")
       });
       
-      const response = await fetch(createApiUrl("/api/auth/login"), {
+      const response = await safeFetch(createApiUrl("/api/auth/login"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 
           email: formData.email, 
           password: formData.password, 
@@ -89,7 +88,7 @@ export default function AdminLogin() {
       console.log('Admin login response data:', data);
       
       if (response.ok && data.success) {
-        // Show SweetAlert success message
+        // Show SweetAlert success message and wait for it to complete
         await Swal.fire({
           icon: 'success',
           title: 'Admin Login Successful!',
@@ -100,7 +99,14 @@ export default function AdminLogin() {
           showConfirmButton: false
         });
         
-        login(data.data);
+        // Create user data object with token for auth context
+        const userData = {
+          ...data.user,
+          token: data.token
+        };
+        
+        // After Sweet Alert completes, login and navigate
+        login(userData);
         navigate("/admin-dashboard");
       } else {
         if (data.requiresEmailVerification) {
@@ -152,10 +158,10 @@ export default function AdminLogin() {
         </button>
 
         <div className="mb-8 text-center lg:text-left">
-          <h2 className="text-3xl font-bold text-slate-800">
+          <h2 className="text-3xl font-bold text-black">
             Admin Login
           </h2>
-          <p className="text-slate-500">
+          <p className="text-gray-800 font-medium">
             Please enter your credentials to access dashboard.
           </p>
         </div>
