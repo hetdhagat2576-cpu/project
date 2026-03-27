@@ -6,7 +6,6 @@
 const express = require('express');
 const dotenv = require('dotenv');
 const mongoose = require('mongoose');
-const cors = require('cors');
 const http = require('http');
 
 // Import models and JWT
@@ -69,26 +68,8 @@ async function connectDB() {
   }
 }
 
-// ===== SIMPLE CORS CONFIGURATION FOR LOCALHOST =====
-const corsOptions = {
-  origin: [
-    'http://localhost:3000', 
-    'http://127.0.0.1:3000',
-    'http://10.76.179.40:3000', // Added your network IP
-    'http://localhost:3001' // Added fallback port
-  ], 
-  credentials: true, // Allow credentials
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
-  optionsSuccessStatus: 200
-};
-
 // ===== MIDDLEWARE SETUP =====
 console.log('🛠️ Setting up middleware...');
-
-// Apply CORS
-app.use(cors(corsOptions));
-app.options('*', cors(corsOptions));
 
 // Body parsing
 app.use(express.json({ limit: '10mb' }));
@@ -338,7 +319,6 @@ app.get('/health', (req, res) => {
         used: Math.round(process.memoryUsage().heapUsed / 1024 / 1024) + 'MB',
         total: Math.round(process.memoryUsage().heapTotal / 1024 / 1024) + 'MB'
       },
-      cors: 'Configured',
       credentials: 'Enabled'
     });
   } catch (error) {
@@ -951,15 +931,6 @@ app.use('*', (req, res) => {
 app.use((err, req, res, next) => {
   console.error('❌ Global error:', err);
   
-  // CORS errors
-  if (err.message === 'Not allowed by CORS') {
-    return res.status(403).json({
-      success: false,
-      error: 'CORS policy violation',
-      message: 'Origin not allowed'
-    });
-  }
-  
   // Default error
   res.status(err.status || 500).json({
     success: false,
@@ -991,7 +962,6 @@ async function startServer() {
       console.log(`📖 About API: http://localhost:${PORT}/api/about`);
       console.log(`🔧 Environment: ${process.env.NODE_ENV || 'development'}`);
       console.log(`🗄️ Database: ${mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected'}`);
-      console.log(`🔐 CORS: Configured for localhost:3000`);
       console.log('');
       console.log('✅ Server is ready to accept requests!');
       console.log('📡 Available endpoints:');
